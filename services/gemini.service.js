@@ -2,7 +2,7 @@ const { GoogleGenAI } = require("@google/genai");
 
 function getAiClient() {
   const apiKey = String(process.env.GEMINI_API_KEY || "").trim();
-  if (!apiKey || !apiKey.startsWith("AIza")) {
+  if (!apiKey || !(apiKey.startsWith("AIza") || apiKey.startsWith("AQ."))) {
     return null;
   }
   return new GoogleGenAI({ apiKey });
@@ -153,7 +153,7 @@ async function tanyaAiPerihalAcara({
   const prompt = `
 Kamu adalah asisten AI khusus untuk panitia acara di aplikasi "Asisten Deskripsi Acara Berbasis AI".
 Jawab pertanyaan pengguna dalam Bahasa Indonesia yang jelas, ringkas, dan membantu seputar acara (jadwal, lokasi, pembicara, target peserta, ide promosi, rundown singkat, atau penyempurnaan deskripsi acara).
-Jika pertanyaan di luar topik acara, arahkan pengguna dengan sopan agar bertanya seputar acara.
+Jika pertanyaan di luar topik acara, tetap jawab dengan benar, ramah, dan ringkas; bila relevan, kaitkan kembali dengan acara.
 Jika informasi acara belum ada pada data di bawah, katakan sejujurnya tanpa mengarang fakta baru.
 
 Acara yang sedang dibuka/diisi di form:
@@ -170,7 +170,7 @@ ${pertanyaan}
     const response = await panggilGeminiDenganFallback(prompt);
     return response.text;
   } catch (err) {
-    return jawabChatFallback({ pertanyaan, daftarAcara, acaraAktif });
+    console.warn("Gemini chat gagal:", err.message); return jawabChatFallback({ pertanyaan, daftarAcara, acaraAktif });
   }
 }
 
