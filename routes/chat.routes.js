@@ -1,6 +1,6 @@
 const router = require("express").Router();
 const validateChatInput = require("../middlewares/validateChatInput");
-const { chat } = require("../controllers/chat.controller");
+const { chat } = require("../controllers/acaraController");
 
 router.post("/chat", validateChatInput, chat);
 

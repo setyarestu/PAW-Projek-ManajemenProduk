@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="UTF-8">
@@ -17,8 +17,6 @@
       --brand: #0e7c7b;
       --brand-dark: #0a5c5b;
       --brand-soft: #dff1ef;
-      --warn: #b45309;
-      --warn-soft: #fdecc8;
       --err: #b42318;
     }
     * { box-sizing: border-box; }
@@ -111,34 +109,34 @@
       <div class="card-head">
         <h2 id="form-title">Tambah / Edit Acara</h2>
       </div>
-      <form class="form-body" id="acara-form">
+      <form class="form-body" id="acara-form" novalidate>
         <input type="hidden" id="acara-id">
         <div id="form-alert" class="alert"></div>
 
         <div class="field">
           <label for="judul">Judul Acara *</label>
-          <input id="judul" type="text" required placeholder="Contoh: Workshop Web Development">
+          <input id="judul" type="text" placeholder="Contoh: Workshop Web Development">
         </div>
 
         <div class="row-2">
           <div class="field">
             <label for="tanggal">Tanggal *</label>
-            <input id="tanggal" type="date" required>
+            <input id="tanggal" type="date">
           </div>
           <div class="field">
             <label for="lokasi">Lokasi *</label>
-            <input id="lokasi" type="text" required placeholder="Contoh: Ruang Lab 2">
+            <input id="lokasi" type="text" placeholder="Contoh: Ruang Lab 2">
           </div>
         </div>
 
         <div class="row-2">
           <div class="field">
             <label for="pembicara">Pembicara *</label>
-            <input id="pembicara" type="text" required placeholder="Contoh: Budi Santoso">
+            <input id="pembicara" type="text" placeholder="Contoh: Budi Santoso">
           </div>
           <div class="field">
             <label for="target_peserta">Target Peserta *</label>
-            <input id="target_peserta" type="text" required placeholder="Contoh: Mahasiswa Semester 3-7">
+            <input id="target_peserta" type="text" placeholder="Contoh: Mahasiswa Semester 3-7">
           </div>
         </div>
 
@@ -174,6 +172,21 @@
       </div>
       <div class="acara-list" id="acara-list">
         <p style="color:var(--muted)">Memuat daftar acara...</p>
+      </div>
+    </section>
+
+    <section class="card" style="grid-column: 1 / -1;">
+      <div class="card-head">
+        <h2>Tanya AI seputar Acara</h2>
+      </div>
+      <div style="padding:16px 20px;display:flex;flex-direction:column;gap:12px;">
+        <div id="ai-chat-log" style="min-height:110px;max-height:240px;overflow-y:auto;padding:12px;border:1px solid var(--line);border-radius:10px;background:#f6f9f8;display:flex;flex-direction:column;gap:8px;">
+          <div style="font-size:0.9rem;color:var(--muted);">Tanyakan jadwal, lokasi, pembicara, rundown singkat, atau ide promosi acara yang tersimpan maupun yang sedang diisi.</div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <input id="ai-chat-input" type="text" maxlength="500" placeholder="Contoh: Buatkan kalimat ajakan promosi untuk acara ini..." style="flex:1;">
+          <button type="button" class="btn-primary" id="ai-chat-send">Tanya AI</button>
+        </div>
       </div>
     </section>
   </main>
@@ -303,6 +316,7 @@
             const delRes = await fetch("/api/acara/" + item.id, { method: "DELETE" });
             if (delRes.ok) {
               loadAcara();
+              showAlert("Acara berhasil dihapus.", "ok");
             } else {
               showAlert("Gagal menghapus acara.", "err");
             }
@@ -321,10 +335,12 @@
       const id = document.getElementById("acara-id").value;
       const data = getFormData();
       if (!data.judul || !data.tanggal || !data.lokasi || !data.pembicara || !data.target_peserta) {
-        showAlert("Semua field wajib acara harus diisi.", "err");
+        showAlert("Judul, tanggal, lokasi, pembicara, dan target peserta wajib diisi.", "err");
         return;
       }
 
+      const btnSave = document.getElementById("btn-save");
+      btnSave.disabled = true;
       const url = id ? "/api/acara/" + id : "/api/acara";
       const method = id ? "PUT" : "POST";
 
@@ -340,11 +356,82 @@
           return;
         }
         resetForm();
-        showAlert("Data acara berhasil disimpan.", "ok");
-        loadAcara();
+        showAlert("Data acara berhasil disimpan ke daftar acara.", "ok");
+        await loadAcara();
       } catch (err) {
         showAlert("Tidak dapat terhubung ke server.", "err");
+      } finally {
+        btnSave.disabled = false;
       }
+    });
+
+    const chatLog = document.getElementById("ai-chat-log");
+    const chatInput = document.getElementById("ai-chat-input");
+    const chatSend = document.getElementById("ai-chat-send");
+
+    function appendChat(text, role = "ai") {
+      const box = document.createElement("div");
+      box.style.padding = "9px 12px";
+      box.style.borderRadius = "10px";
+      box.style.fontSize = "0.9rem";
+      box.style.whiteSpace = "pre-wrap";
+      if (role === "user") {
+        box.style.alignSelf = "flex-end";
+        box.style.background = "var(--brand)";
+        box.style.color = "#fff";
+      } else if (role === "error") {
+        box.style.alignSelf = "flex-start";
+        box.style.background = "#fdeceb";
+        box.style.color = "var(--err)";
+      } else {
+        box.style.alignSelf = "flex-start";
+        box.style.background = "#fff";
+        box.style.border = "1px solid var(--line)";
+      }
+      box.textContent = text;
+      chatLog.appendChild(box);
+      chatLog.scrollTop = chatLog.scrollHeight;
+      return box;
+    }
+
+    async function kirimPertanyaanAi() {
+      const message = chatInput.value.trim();
+      if (!message) return;
+
+      appendChat(message, "user");
+      chatInput.value = "";
+      chatSend.disabled = true;
+      const loadingBox = appendChat("AI sedang memikirkan jawaban...", "ai");
+
+      try {
+        const res = await fetch("/api/acara/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message,
+            acaraAktif: getFormData(),
+          }),
+        });
+        const json = await res.json();
+        loadingBox.remove();
+
+        if (!res.ok || !json.success) {
+          appendChat(json.message || "Gagal mendapatkan jawaban dari AI.", "error");
+          return;
+        }
+        appendChat(json.data.reply, "ai");
+      } catch (err) {
+        loadingBox.remove();
+        appendChat("Tidak bisa terhubung ke server.", "error");
+      } finally {
+        chatSend.disabled = false;
+        chatInput.focus();
+      }
+    }
+
+    chatSend.addEventListener("click", kirimPertanyaanAi);
+    chatInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") kirimPertanyaanAi();
     });
 
     document.getElementById("btn-generate").addEventListener("click", () => generateAI(false));

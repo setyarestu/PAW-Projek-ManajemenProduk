@@ -1,109 +1,161 @@
-const { generateDeskripsiAcara } = require("./services/gemini.service");
+const {
+  generateDeskripsiAcara,
+  tanyaAiPerihalAcara,
+} = require("../services/gemini.service");
 
-let acaraList = [
-  {
-    id: 1,
-    judul: "Seminar Nasional AI & Masa Depan Kampus",
-    tanggal: "2026-12-05",
-    lokasi: "Auditorium Kampus Utama",
-    pembicara: "Dr. Andi Pratama",
-    target_peserta: "Mahasiswa & Dosen",
-    deskripsi:
-      "Ikuti Seminar Nasional AI & Masa Depan Kampus bersama Dr. Andi Pratama pada 5 Desember 2026 di Auditorium Kampus Utama.",
-  },
-];
-let nextId = 2;
+let nextId = 1;
+let acaraList = [];
 
-function getAll(req, res) {
-  res.json({ success: true, data: acaraList });
-}
+function validasiFieldWajib(body) {
+  const judul = String(body.judul || "").trim();
+  const tanggal = String(body.tanggal || "").trim();
+  const lokasi = String(body.lokasi || "").trim();
+  const pembicara = String(body.pembicara || "").trim();
+  const target_peserta = String(body.target_peserta || "").trim();
+  const gaya_bahasa = body.gaya_bahasa === "Santai" ? "Santai" : "Formal";
+  const deskripsi = String(body.deskripsi || "").trim();
 
-function getById(req, res) {
-  const item = acaraList.find((a) => a.id === Number(req.params.id));
-  if (!item) return res.status(404).json({ success: false, message: "Acara tidak ditemukan." });
-  res.json({ success: true, data: item });
-}
-
-function create(req, res) {
-  const { judul, tanggal, lokasi, pembicara, target_peserta, deskripsi } = req.body;
   if (!judul || !tanggal || !lokasi || !pembicara || !target_peserta) {
-    return res.status(400).json({
-      success: false,
-      message: "Judul, tanggal, lokasi, pembicara, dan target peserta wajib diisi.",
-    });
+    return {
+      valid: false,
+      message:
+        "Judul, tanggal, lokasi, pembicara, dan target peserta wajib diisi.",
+    };
   }
 
-  const baru = {
-    id: nextId++,
-    judul: String(judul).trim(),
-    tanggal: String(tanggal).trim(),
-    lokasi: String(lokasi).trim(),
-    pembicara: String(pembicara).trim(),
-    target_peserta: String(target_peserta).trim(),
-    deskripsi: String(deskripsi || "").trim(),
-  };
-  acaraList.push(baru);
-  res.status(201).json({ success: true, data: baru });
-}
-
-function update(req, res) {
-  const idx = acaraList.findIndex((a) => a.id === Number(req.params.id));
-  if (idx === -1) return res.status(404).json({ success: false, message: "Acara tidak ditemukan." });
-
-  const { judul, tanggal, lokasi, pembicara, target_peserta, deskripsi } = req.body;
-  if (!judul || !tanggal || !lokasi || !pembicara || !target_peserta) {
-    return res.status(400).json({
-      success: false,
-      message: "Semua field wajib acara harus terisi.",
-    });
-  }
-
-  acaraList[idx] = {
-    ...acaraList[idx],
-    judul: String(judul).trim(),
-    tanggal: String(tanggal).trim(),
-    lokasi: String(lokasi).trim(),
-    pembicara: String(pembicara).trim(),
-    target_peserta: String(target_peserta).trim(),
-    deskripsi: deskripsi !== undefined ? String(deskripsi).trim() : acaraList[idx].deskripsi,
-  };
-
-  res.json({ success: true, data: acaraList[idx] });
-}
-
-function remove(req, res) {
-  const idx = acaraList.findIndex((a) => a.id === Number(req.params.id));
-  if (idx === -1) return res.status(404).json({ success: false, message: "Acara tidak ditemukan." });
-  const [terhapus] = acaraList.splice(idx, 1);
-  res.json({ success: true, data: terhapus });
-}
-
-async function generateDeskripsi(req, res) {
-  const { judul, tanggal, lokasi, pembicara, target_peserta, gaya_bahasa } = req.body;
-  if (!judul || !tanggal || !lokasi || !pembicara || !target_peserta) {
-    return res.status(400).json({
-      success: false,
-      message: "Lengkapi data acara terlebih dahulu sebelum membuat deskripsi.",
-    });
-  }
-
-  try {
-    const deskripsi = await generateDeskripsiAcara({
+  return {
+    valid: true,
+    data: {
       judul,
       tanggal,
       lokasi,
       pembicara,
       target_peserta,
       gaya_bahasa,
-    });
-    res.json({ success: true, data: { deskripsi } });
-  } catch (err) {
-    res.status(502).json({
-      success: false,
-      message: "Gagal menghasilkan deskripsi dari AI. Anda tetap bisa mengisi deskripsi secara manual.",
-      error: err.message,
-    });
-  }
+      deskripsi,
+    },
+  };
 }
 
-module.exports = { getAll, getById, create, update, remove, generateDeskripsi };
+exports.getAll = (req, res) => {
+  res.json({
+    success: true,
+    data: acaraList,
+  });
+};
+
+exports.create = (req, res) => {
+  const cek = validasiFieldWajib(req.body || {});
+  if (!cek.valid) {
+    return res.status(400).json({ success: false, message: cek.message });
+  }
+
+  const baru = {
+    id: nextId++,
+    ...cek.data,
+  };
+  acaraList.push(baru);
+
+  return res.status(201).json({
+    success: true,
+    message: "Data acara berhasil disimpan.",
+    data: baru,
+  });
+};
+
+exports.update = (req, res) => {
+  const id = Number(req.params.id);
+  const idx = acaraList.findIndex((item) => item.id === id);
+  if (idx === -1) {
+    return res.status(404).json({
+      success: false,
+      message: "Data acara tidak ditemukan.",
+    });
+  }
+
+  const cek = validasiFieldWajib(req.body || {});
+  if (!cek.valid) {
+    return res.status(400).json({ success: false, message: cek.message });
+  }
+
+  acaraList[idx] = {
+    ...acaraList[idx],
+    ...cek.data,
+  };
+
+  return res.json({
+    success: true,
+    message: "Data acara berhasil diperbarui.",
+    data: acaraList[idx],
+  });
+};
+
+exports.remove = (req, res) => {
+  const id = Number(req.params.id);
+  const idx = acaraList.findIndex((item) => item.id === id);
+  if (idx === -1) {
+    return res.status(404).json({
+      success: false,
+      message: "Data acara tidak ditemukan.",
+    });
+  }
+
+  acaraList.splice(idx, 1);
+  return res.json({
+    success: true,
+    message: "Data acara berhasil dihapus.",
+  });
+};
+
+exports.generateDeskripsi = async (req, res) => {
+  try {
+    const cek = validasiFieldWajib(req.body || {});
+    if (!cek.valid) {
+      return res.status(400).json({ success: false, message: cek.message });
+    }
+
+    const deskripsi = await generateDeskripsiAcara(cek.data);
+    return res.json({
+      success: true,
+      data: { deskripsi },
+    });
+  } catch (err) {
+    console.error("Error generateDeskripsi:", err);
+    return res.status(500).json({
+      success: false,
+      message: "Gagal membuat deskripsi acara.",
+    });
+  }
+};
+
+exports.chat = async (req, res) => {
+  try {
+    const body = req.body || {};
+    const pertanyaan = String(body.message || body.pertanyaan || "").trim();
+    const acaraAktif = body.acaraAktif || null;
+
+    if (!pertanyaan) {
+      return res.status(400).json({
+        success: false,
+        message: "Pertanyaan tidak boleh kosong.",
+      });
+    }
+
+    const reply = await tanyaAiPerihalAcara({
+      pertanyaan,
+      daftarAcara: acaraList,
+      acaraAktif,
+    });
+
+    return res.json({
+      success: true,
+      data: { reply },
+    });
+  } catch (err) {
+    console.error("Error chat AI:", err);
+    return res.status(500).json({
+      success: false,
+      message: "Gagal memproses pertanyaan ke AI.",
+    });
+  }
+};
