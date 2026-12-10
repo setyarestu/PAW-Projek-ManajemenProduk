@@ -15,3 +15,10 @@
 
 
 <img width="1917" height="1197" alt="image" src="https://github.com/user-attachments/assets/a428b1fe-c1af-47a8-9378-48e5d0e5a06d" />
+
+
+pertemuan 13
+<img width="1763" height="1523" alt="image" src="https://github.com/user-attachments/assets/4cbcb398-ee22-4ded-8167-ad2b401a1acc" />
+<img width="1763" height="1523" alt="image" src="https://github.com/user-attachments/assets/5a60cd05-ddd3-4afc-b864-6590ccc7e887" />
+<img width="1763" height="1523" alt="image" src="https://github.com/user-attachments/assets/fb600f09-e706-41ab-8e73-50faf318861d" />
+<img width="1763" height="1523" alt="image" src="https://github.com/user-attachments/assets/4da5e6d4-37e0-4623-af8e-c793ccb418c4" />
