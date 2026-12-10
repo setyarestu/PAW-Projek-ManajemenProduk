@@ -1,0 +1,27 @@
+=== 1. VALIDASI INPUT SERVER-SIDE (frontend dilewati, langsung ke API) ===
+Data valid                                     -> HTTP 201 
+Judul kosong                                   -> HTTP 400 Judul wajib diisi
+Field lokasi hilang                            -> HTTP 400 Lokasi wajib diisi
+Judul berupa angka (12345)                     -> HTTP 400 Judul harus berupa teks
+Judul 5000 karakter                            -> HTTP 400 Judul maksimal 100 karakter
+Tanggal tidak valid (2026-13-45)               -> HTTP 400 Tanggal harus format YYYY-MM-DD yang valid (tahun 2000-2100)
+ID bukan angka (DELETE /abc)                   -> HTTP 400 ID tidak valid
+=== 2. SANITASI INPUT ===
+Judul '  Riki Ramadan  '                       -> HTTP 0 
+Judul '<b>teks</b>'                            -> HTTP 0 
+Judul yang tersimpan setelah sanitasi (diapit tanda kurung siku):
+=== 3. HTML ESCAPING ===
+Deskripsi berisi tag HTML                      -> HTTP 0 
+Deskripsi tersimpan: []
+Halaman memakai textContent (setara auto-escape <%= %>) sebanyak: 9 tempat
+Data acara dan balasan chat tidak dirender lewat innerHTML, jadi markup tampil sebagai teks.
+=== 4. SQL INJECTION (pencarian) ===
+Payload ' OR '1'='1 -> HTTP 0, jumlah hasil: 1 (aman jika 0)
+Pencarian normal 'riki' -> HTTP 0, jumlah hasil: 1
+Parameter q ganda (q=a&q=b)                    -> HTTP 0 
+Modul produkModel.js memakai query berparameter (placeholder dollar-1) di 4 baris
+=== 5. XSS ===
+Judul berisi script                            -> HTTP 0 
+Deskripsi berisi script                        -> HTTP 0 
+Deskripsi tersimpan: []
+Pesan chat berisi script                       -> HTTP 0 
