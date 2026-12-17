@@ -1,4 +1,5 @@
-﻿const { generateDeskripsiAcara } = require("./services/gemini.service");
+const { generateDeskripsiAcara } = require("./services/gemini.service");
+const { notifyAcaraBaru } = require("./services/telegram.service");
 
 let acaraList = [
   {
@@ -43,6 +44,7 @@ function create(req, res) {
     deskripsi: String(deskripsi || "").trim(),
   };
   acaraList.push(baru);
+  notifyAcaraBaru(baru); // notifikasi Telegram setelah data tersimpan
   res.status(201).json({ success: true, data: baru });
 }
 
